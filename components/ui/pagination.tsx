@@ -26,6 +26,9 @@ export const Pagination: React.FC<PaginationProps> = ({
   if (totalPages <= 1 && !showPageSize) return null;
 
   const getVisiblePages = () => {
+    // One page, or none (an empty search): just "1". The list below always adds the
+    // last page after the first, which showed "1 0" or "1 1".
+    if (totalPages <= 1) return [1];
     const delta = 2;
     const range = [];
     const rangeWithDots = [];

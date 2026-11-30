@@ -2121,14 +2121,20 @@ export const getPaginatedWidgetsByUserId = async (params: PaginatedWidgetsParams
     query.businessUrlId = { $in: ids.map((d: { _id: Types.ObjectId }) => d._id) };
   }
 
-  // Search by name. The text is escaped: it is matched literally, so typing "(" or
-  // "*" no longer breaks the query.
+  // Search by the widget's name OR its business's name: widgets are often named
+  // just "Reviews", so searching for the business found nothing (Heatsafe, Nov 2026).
+  // The text is escaped: it is matched literally, so typing "(" or "*" never breaks the query.
   if (params.search && params.search.trim()) {
     const searchTerm = params.search.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nameMatch = { name: { $regex: searchTerm, $options: 'i' } };
+    const [googleIds, facebookIds] = await Promise.all(
+      [GoogleBusinessUrlModel, FacebookBusinessUrlModel].map((Model) =>
+        (Model as any).find(nameMatch, { _id: 1 }).lean().exec() as Promise<{ _id: Types.ObjectId }[]>,
+      ),
+    );
     query.$or = [
-      { name: { $regex: searchTerm, $options: 'i' } },
-      // You can add more searchable fields here if needed
-      // { description: { $regex: searchTerm, $options: 'i' } }
+      nameMatch,
+      { businessUrlId: { $in: [...googleIds, ...facebookIds].map((d) => d._id) } },
     ];
   }
 
