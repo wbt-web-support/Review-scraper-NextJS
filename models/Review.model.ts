@@ -35,6 +35,13 @@ export interface IReviewItem {
   tags?: string[];
   /** Everything else the scraper returned about this review, kept as it came. */
   raw?: Record<string, unknown>;
+  /**
+   * When a full crawl first came back without this review: the platform no longer
+   * shows it (the reviewer deleted it, or Google hid it). Only a flag for the
+   * dashboard -- nothing is deleted automatically; an operator decides. Cleared if
+   * a later full crawl returns the review again.
+   */
+  missingSince?: Date;
 } 
 
 const ReviewItemSchema: Schema<IReviewItem> = new Schema({
@@ -63,6 +70,7 @@ const ReviewItemSchema: Schema<IReviewItem> = new Schema({
   language: { type: String },
   tags: { type: [String], default: undefined },
   raw: { type: Schema.Types.Mixed },
+  missingSince: { type: Date },
 }, { _id: false }); 
 
 export interface IReviewBatch extends Document {

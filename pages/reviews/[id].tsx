@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  RefreshCcw, Download, Loader, Pencil, MapPin, ExternalLink, MessageSquare, Tag,
+  RefreshCcw, Download, Loader, Pencil, MapPin, ExternalLink, MessageSquare, Tag, AlertTriangle,
 } from "lucide-react";
 import Layout from "../../components/Layout";
 import ReviewTable from "../../components/ReviewTable";
@@ -68,6 +68,8 @@ interface IReviewItem {
   source?: "google" | "facebook";
   categories?: string[];
   categorySource?: "rule" | "manual";
+  /** Set when a full crawl no longer found this review on the platform. */
+  missingSince?: string;
 }
 interface RetagResult {
   checked: number;
@@ -89,6 +91,8 @@ export default function BusinessProfile() {
   const [editOpen, setEditOpen] = useState(false);
   // Which service's reviews the table shows: "all", "general", or a category key.
   const [serviceFilter, setServiceFilter] = useState<string>("all");
+  // Show only the reviews the platform no longer shows, so they can be checked and deleted.
+  const [onlyMissing, setOnlyMissing] = useState(false);
 
   const { data, isLoading, error: businessError, refetch: refetchBusinesses } = useQuery<{ businessUrls: IBusinessUrl[] }>({
     queryKey: ["businessUrls"],
@@ -125,11 +129,14 @@ export default function BusinessProfile() {
     return { counts, general };
   }, [reviews]);
 
+  const missingCount = useMemo(() => reviews.filter((r) => r.missingSince).length, [reviews]);
+
   const filteredReviews = useMemo(() => {
-    if (serviceFilter === "all") return reviews;
-    if (serviceFilter === "general") return reviews.filter((r) => (r.categories ?? []).length === 0);
-    return reviews.filter((r) => (r.categories ?? []).includes(serviceFilter));
-  }, [reviews, serviceFilter]);
+    const shown = onlyMissing && missingCount > 0 ? reviews.filter((r) => r.missingSince) : reviews;
+    if (serviceFilter === "all") return shown;
+    if (serviceFilter === "general") return shown.filter((r) => (r.categories ?? []).length === 0);
+    return shown.filter((r) => (r.categories ?? []).includes(serviceFilter));
+  }, [reviews, serviceFilter, onlyMissing, missingCount]);
 
   const retagMutation = useMutation<RetagResult, Error, void>({
     mutationFn: () => apiRequest("POST", `/api/business-urls/${id}/categorize`, {}),
@@ -251,6 +258,21 @@ export default function BusinessProfile() {
               </Button>
             </div>
           </div>
+          {missingCount > 0 && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+                <span>
+                  {missingCount === 1 ? "1 review is" : `${missingCount} reviews are`} no longer on {sourceLabel}: the reviewer deleted{" "}
+                  {missingCount === 1 ? "it" : "them"}, or {sourceLabel} hid {missingCount === 1 ? "it" : "them"}. {missingCount === 1 ? "It still shows" : "They still show"} in
+                  widgets. Delete {missingCount === 1 ? "it" : "any"} you no longer want shown.
+                </span>
+              </p>
+              <Button variant="outline" size="sm" className="border-amber-300 bg-white" onClick={() => setOnlyMissing((v) => !v)} aria-pressed={onlyMissing}>
+                {onlyMissing ? "Show all reviews" : `Show ${missingCount === 1 ? "it" : "only these"}`}
+              </Button>
+            </div>
+          )}
           {SERVICE_FILTER_UI && reviews.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter reviews by service">
               {[

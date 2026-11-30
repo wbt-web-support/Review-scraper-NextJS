@@ -51,6 +51,8 @@ export interface IReviewItem {
   /** Service categories (keys of the business's services). Absent or empty: general feedback. */
   categories?: string[];
   categorySource?: 'rule' | 'manual';
+  /** Set when a full crawl no longer found this review on the platform. A flag only. */
+  missingSince?: string | Date;
 }
 interface ReviewTableProps {
   reviews: IReviewItem[];
@@ -65,6 +67,23 @@ interface ReviewTableProps {
 }
 
 type Tagging = { categories: string[]; categorySource: 'rule' | 'manual' };
+
+/**
+ * Marks a review the platform no longer shows (the reviewer deleted it, or Google
+ * hid it). The review stays until an operator deletes it with the bin button.
+ */
+function MissingBadge({ since, source }: { since: string | Date; source?: string }) {
+  const platform = source === 'facebook' ? 'Facebook' : 'Google';
+  const when = new Date(since).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <span
+      className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+      title={`Not found on ${platform} in the full crawl of ${when}. The reviewer may have deleted it, or ${platform} hid it. It still shows in widgets until you delete it here.`}
+    >
+      <AlertTriangle className="h-3 w-3" /> Not on {platform}
+    </span>
+  );
+}
 
 /** The row's tags as small chips; "General" when it has none. */
 function ServiceChips({ tagging, services }: { tagging: Tagging; services: ServiceCategory[] }) {
@@ -379,6 +398,7 @@ const ReviewTable = ({  reviews, isLoading = false, emptyState, error, onReviewD
                         </span>
                       </div>
                       <span className="font-medium">{review.author && review.author !== '' ? review.author : 'Anonymous Reviewer'}</span>
+                      {review.missingSince && <MissingBadge since={review.missingSince} source={source} />}
                     </div>
                   </TableCell>
                   <TableCell className="px-4 py-3 whitespace-nowrap">

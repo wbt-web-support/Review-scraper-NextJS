@@ -2,7 +2,7 @@ import type { Model, Types } from 'mongoose';
 import dbConnect from './mongodb';
 import * as apify from './apify';
 import type { ReviewSource, CrawlRunStatus } from './apify';
-import { mergeNewReviews, getLatestStoredReviewDate, countStoredReviews } from './storage';
+import { mergeNewReviews, getLatestStoredReviewDate, countStoredReviews, flagMissingReviews, type MissingReviewsResult } from './storage';
 import { servicesFor, type ServiceCategory } from './reviewCategories';
 import GoogleBusinessUrlModel from '../models/GoogleBusinessUrl.model';
 import FacebookBusinessUrlModel from '../models/FacebookBusinessUrl.model';
@@ -128,6 +128,41 @@ export async function crawlNotice(
   return null;
 }
 
+/**
+ * After a full Google crawl, flags stored reviews that Google no longer shows (see
+ * flagMissingReviews). Only a crawl we can trust to be complete may do this: it
+ * must have returned at least as many reviews as the listing says it has, so a
+ * short crawl (Thermwise once got 5 of 150) can never flag real reviews. On top
+ * of that, a few at once is the most it will flag. Never throws: the flag is a
+ * nicety and must not fail the save.
+ */
+export async function flagMissingAfterFullCrawl(
+  business: Pick<CrawlBusiness, '_id' | 'name' | 'urlHash'>,
+  result: Pick<apify.CrawlResult, 'reviews' | 'listingCount'>,
+  at: Date,
+): Promise<MissingReviewsResult | { skipped: string }> {
+  const ids = new Set(result.reviews.map((r) => r.reviewId).filter((id): id is string => !!id));
+  if (ids.size === 0 || result.listingCount == null || ids.size < result.listingCount) {
+    return { skipped: `the crawl returned ${ids.size} reviews against the listing's ${result.listingCount ?? 'unknown'}, so it may be incomplete` };
+  }
+  try {
+    const outcome = await flagMissingReviews({
+      businessUrlId: String(business._id),
+      urlHash: business.urlHash,
+      source: 'google',
+      returnedIds: ids,
+      at,
+      maxNewlyMissing: Math.max(3, Math.ceil(ids.size * 0.02)),
+    });
+    if (outcome.skipped) console.warn(`[crawler] google "${business.name}": ${outcome.skipped}`);
+    else if (outcome.flagged || outcome.cleared) console.log(`[crawler] google "${business.name}": ${outcome.flagged} review(s) flagged as no longer on Google, ${outcome.cleared} back again`);
+    return outcome;
+  } catch (err) {
+    console.error(`[crawler] google "${business.name}": flagging missing reviews failed:`, err);
+    return { skipped: 'flagging failed' };
+  }
+}
+
 /** Takes the lock on a business, or returns null if someone else holds it. */
 async function claim(source: ReviewSource, id: Types.ObjectId | string, condition: Record<string, unknown>): Promise<CrawlBusiness | null> {
   const now = new Date();
@@ -243,6 +278,11 @@ async function collect(source: ReviewSource, business: CrawlBusiness, run: Crawl
 
     // A run that "succeeded" but gave us nothing usable must not pass as "up to date".
     const notice = await crawlNotice(source, business.urlHash, business.crawl?.runMode, result);
+
+    // A complete full crawl: flag stored reviews Google no longer shows (never deletes).
+    if (source === 'google' && business.crawl?.runMode === 'full' && !notice) {
+      await flagMissingAfterFullCrawl(business, result, run.startedAt);
+    }
     // Cleared only by a run that actually returned reviews (or, for Facebook, no
     // error): an empty incremental proves nothing either way.
     const clear = !notice && (reviews.length > 0 || source === 'facebook');

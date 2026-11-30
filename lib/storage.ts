@@ -891,6 +891,74 @@ export const mergeNewReviews = async (
   return { added: toAdd.length, datesFixed, checked: data.reviews.length, enriched };
 };
 
+export interface MissingReviewsResult {
+  /** Stored reviews the crawl did not return, already flagged or flagged now. */
+  missing: number;
+  /** Newly flagged by this call. */
+  flagged: number;
+  /** Flags removed because the review came back. */
+  cleared: number;
+  /** Set when too many went missing at once to trust the crawl; nothing was written. */
+  skipped?: string;
+}
+
+/**
+ * After a COMPLETE crawl (every review the platform shows), flags the stored
+ * reviews it did not return with `missingSince`, and clears the flag from any
+ * that came back. Found 30 Nov 2026: Heatsafe showed 178 reviews against Google's
+ * 177 because one reviewer's review had gone from Google and saving is add-only.
+ *
+ * This never deletes: the dashboard shows the flag and an operator decides. Only
+ * reviews with an id are judged; an id-less legacy review cannot be matched.
+ *
+ * `maxNewlyMissing` is the last guard against a crawl that came back short: if more
+ * reviews would be newly flagged than that, nothing is written.
+ */
+export const flagMissingReviews = async (args: {
+  businessUrlId: string;
+  urlHash: string;
+  source: 'google' | 'facebook';
+  returnedIds: Iterable<string>;
+  at: Date;
+  maxNewlyMissing: number;
+}): Promise<MissingReviewsResult> => {
+  await ensureDbConnected();
+  const ReviewModelToUse = args.source === 'google' ? GoogleReviewBatchModel : FacebookReviewBatchModel;
+  const returned = new Set(args.returnedIds);
+  const batches = await ReviewModelToUse.find({
+    $or: [{ businessUrlId: new Types.ObjectId(args.businessUrlId) }, { urlHash: args.urlHash }],
+  }).select('reviews.reviewId reviews.missingSince').lean().exec();
+
+  const toFlag = new Map<Types.ObjectId, Record<string, unknown>>();
+  const toClear = new Map<Types.ObjectId, Record<string, 1>>();
+  let missing = 0, flagged = 0, cleared = 0;
+  for (const batch of batches) {
+    (batch.reviews || []).forEach((review, index) => {
+      if (!review.reviewId) return;
+      const path = `reviews.${index}.missingSince`;
+      if (returned.has(review.reviewId)) {
+        if (review.missingSince) {
+          toClear.set(batch._id, { ...toClear.get(batch._id), [path]: 1 });
+          cleared++;
+        }
+        return;
+      }
+      missing++;
+      if (!review.missingSince) {
+        toFlag.set(batch._id, { ...toFlag.get(batch._id), [path]: args.at });
+        flagged++;
+      }
+    });
+  }
+
+  if (flagged > args.maxNewlyMissing) {
+    return { missing, flagged: 0, cleared: 0, skipped: `${flagged} reviews would be newly flagged as missing, more than the ${args.maxNewlyMissing} allowed at once; the crawl was probably short, so nothing was flagged.` };
+  }
+  for (const [id, set] of toFlag) await applyPositionalSets(ReviewModelToUse, id, set);
+  for (const [id, unset] of toClear) await ReviewModelToUse.updateOne({ _id: id }, { $unset: unset }).exec();
+  return { missing, flagged, cleared };
+};
+
 /**
  * The newest real review date stored for a business, across all its batches.
  * Only ISO timestamps count: "2 weeks ago" says nothing without knowing when it
