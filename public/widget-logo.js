@@ -51,7 +51,7 @@
     // Facebook's wordmark is type, sized to stand as tall as Google's drawing.
     ':where(.reviewhub-logo) :where(.rh-logo-mark--facebook){height:auto;font-size:2.1em;line-height:1.1;font-family:Helvetica,Arial,sans-serif}',
     ':where(.reviewhub-logo) :where(.rh-logo-line){display:flex;align-items:center;gap:.4em;white-space:nowrap}',
-    ':where(.reviewhub-logo) :where(.rh-logo-label){font-size:1em;font-weight:700;color:#4B5563}',
+    ':where(.reviewhub-logo) :where(.rh-logo-label){font-size:1em;font-weight:600;color:#4B5563}',
     ':where(.reviewhub-logo) :where(.rh-logo-stars){position:relative;display:inline-block;font-size:1em;letter-spacing:.05em;color:#d1d5db}',
     ':where(.reviewhub-logo) :where(.rh-logo-stars-fill){position:absolute;left:0;top:0;overflow:hidden;color:#FBBC04;white-space:nowrap}',
     ':where(.reviewhub-logo) :where(.rh-logo-recommend){font-size:.85em;font-weight:600;color:#1877F2}',
