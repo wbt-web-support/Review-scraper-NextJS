@@ -80,6 +80,7 @@ export type WidgetLayout =
   | "wall"
   | "text"
   | "summary"
+  | "logo"
   | "video";
 
 export interface FormValues {
@@ -145,6 +146,8 @@ const widgetFileFor = (layout: string) => {
       return 'widget-text.js';
     case 'summary':
       return 'widget-summary.js';
+    case 'logo':
+      return 'widget-logo.js';
     case 'carousel':
     default:
       return 'widget.js';
@@ -542,6 +545,7 @@ const CreateWidgetModal = ({
   const [serviceFilter, setServiceFilter] = useState<ServiceFilterSettings>(DEFAULT_SERVICE_FILTER);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [summarySettings, setSummarySettings] = useState<SummarySettings>(DEFAULT_SUMMARY_SETTINGS);
+  const [logoSize, setLogoSize] = useState<SummarySettings["size"]>("medium");
   // The Text layout's wording. Empty means the default for the business's platform.
   // Like the wall's settings it travels in the snippet (data-text), so every pasted
   // spot keeps its own wording.
@@ -604,6 +608,7 @@ const CreateWidgetModal = ({
       setServiceFilter(DEFAULT_SERVICE_FILTER);
       setPreviewDevice("desktop");
       setSummarySettings(DEFAULT_SUMMARY_SETTINGS);
+      setLogoSize("medium");
       setTextTemplate("");
       setActiveTab(initialTab);
     }
@@ -826,6 +831,13 @@ const CreateWidgetModal = ({
 <script async src="${domain}/${widgetFileFor(layout)}?v=${WIDGET_VERSION}"></script>`;
     }
 
+    // The platform's wordmark over "Reviews" and its stars; opens the reviews sidebar.
+    // See public/widget-logo.js.
+    if (layout === 'logo') {
+      return `<div id="reviewhub-logo-${widgetId}" class="reviewhub-logo" data-reviewhub-logo="${widgetId}" data-size="${logoSize}"></div>
+<script async src="${domain}/${widgetFileFor(layout)}?v=${WIDGET_VERSION}"></script>`;
+    }
+
     if (layout === 'text') {
       const template = textTemplate.trim() || DEFAULT_TEXT[textSource];
       const now = textStats ? renderText(template, textStats) : null;
@@ -897,6 +909,7 @@ const CreateWidgetModal = ({
     { value: "wall", label: "Wall", icon: GalleryVertical, description: "Auto-scrolling columns" },
     { value: "text", label: "Text", icon: Type, description: "One line of text for any page" },
     { value: "summary", label: "Summary", icon: BadgeCheck, description: "Logo, stars and count, compact" },
+    { value: "logo", label: "Logo Badge", icon: Star, description: "Google logo with stars; opens a reviews sidebar" },
     // Video reviews are set up under Businesses (/reviews), not as a widget here.
   ];
 
@@ -1238,7 +1251,7 @@ const CreateWidgetModal = ({
     // A phone or tablet preview is the frame at that device's width, so the widget's
     // own responsive rules (columns, card sizes) apply exactly as they would there.
     const device = PREVIEW_DEVICES.find((d) => d.value === previewDevice) ?? PREVIEW_DEVICES[0];
-    // The Summary opens the Badge's reviews sidebar when clicked, so it gets the Badge's room.
+    // The Summary and Logo Badge open the Badge's reviews sidebar when clicked, so they get the Badge's room.
     const frameHeight = selectedLayout === 'wall' ? 'h-[640px]' : selectedLayout === 'text' ? 'h-[240px]' : device.width ? 'h-[560px]' : 'h-[400px]';
     const frame = (
       <iframe
@@ -1626,6 +1639,26 @@ const CreateWidgetModal = ({
                 {selectedLayout === 'summary' && (
                   <SummaryLayoutControls value={summarySettings} onChange={setSummarySettings} />
                 )}
+                {selectedLayout === 'logo' && (
+                  <div className="bg-white border border-gray-200 rounded-xl p-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4">
+                      <h4 className="font-semibold text-gray-900">Logo Badge Settings</h4>
+                      <p className="text-sm text-gray-500">
+                        Clicking it opens the reviews sidebar. Google shows its real stars; Facebook, the share who recommend.
+                      </p>
+                    </div>
+                    <Segmented
+                      label="Size"
+                      value={logoSize}
+                      options={[
+                        { value: "small", label: "Small" },
+                        { value: "medium", label: "Medium" },
+                        { value: "large", label: "Large" },
+                      ]}
+                      onChange={setLogoSize}
+                    />
+                  </div>
+                )}
                 <PreviewFrame />
               </TabsContent>
 
@@ -1642,6 +1675,26 @@ const CreateWidgetModal = ({
                 )}
                 {selectedLayout === 'summary' && (
                   <SummaryLayoutControls value={summarySettings} onChange={setSummarySettings} />
+                )}
+                {selectedLayout === 'logo' && (
+                  <div className="bg-white border border-gray-200 rounded-xl p-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4">
+                      <h4 className="font-semibold text-gray-900">Logo Badge Settings</h4>
+                      <p className="text-sm text-gray-500">
+                        Clicking it opens the reviews sidebar. Google shows its real stars; Facebook, the share who recommend.
+                      </p>
+                    </div>
+                    <Segmented
+                      label="Size"
+                      value={logoSize}
+                      options={[
+                        { value: "small", label: "Small" },
+                        { value: "medium", label: "Medium" },
+                        { value: "large", label: "Large" },
+                      ]}
+                      onChange={setLogoSize}
+                    />
+                  </div>
                 )}
 
                 <div className="bg-white border border-gray-200 rounded-xl p-6">

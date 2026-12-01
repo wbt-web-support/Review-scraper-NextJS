@@ -1701,7 +1701,7 @@ export interface CreateWidgetArgs {
   /** Required for type 'video', ignored otherwise. */
   video?: IWidgetVideoTenant;
   name: string;
-  type?: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "video";
+  type?: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "logo" | "video";
   minRating?: number;
   themeColor?: string;
   showRatings?: boolean;
@@ -1752,7 +1752,7 @@ interface UpdateWidgetArgs {
   urlHash?: string;
   isActive?: boolean;
   name?: string;
-  type?: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "video";
+  type?: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "logo" | "video";
   maxReviews?: number;
   minRating?: number;
   businessUrlId?: string;

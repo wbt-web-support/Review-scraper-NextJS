@@ -29,7 +29,7 @@ export interface IWidget {
   _id: string;
   name: string;
   themeColor: string;
-  type: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "video";
+  type: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "logo" | "video";
   minRating: number;
   maxReviews?: number;
   showRatings: boolean;
@@ -100,6 +100,7 @@ const WidgetCard = ({ widget, onDelete, _onEdit, isDeleting, hideBusinessName }:
       case 'wall': return 'Wall Layout';
       case 'text': return 'Text Layout';
       case 'summary': return 'Summary Layout';
+      case 'logo': return 'Logo Badge';
       case 'video': return 'Video Reviews';
       default: return 'Grid Layout';
     }
@@ -116,6 +117,7 @@ const WidgetCard = ({ widget, onDelete, _onEdit, isDeleting, hideBusinessName }:
       case 'wall': return <GalleryVertical className="h-3 w-3" />;
       case 'text': return <Type className="h-3 w-3" />;
       case 'summary': return <BadgeCheck className="h-3 w-3" />;
+      case 'logo': return <Star className="h-3 w-3" />;
       case 'video': return <Video className="h-3 w-3" />;
       default: return <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>;
     }

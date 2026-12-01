@@ -28,7 +28,7 @@ export interface IReviewItemFromAPI {
 export interface IWidgetSettingsFromForm {
   name?: string;
   themeColor: string;
-  layout: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary";
+  layout: "grid" | "carousel" | "list" | "masonry" | "badge" | "bar" | "wall" | "text" | "summary" | "logo";
   minRating?: number;
   initialReviewCount?: number;
   showRatings: boolean;
