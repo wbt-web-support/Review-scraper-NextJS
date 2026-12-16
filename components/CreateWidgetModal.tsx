@@ -458,6 +458,27 @@ const ServiceFilterControls = ({
   </div>
 );
 
+/**
+ * The shadow every layout draws behind its cards and boxes. On unless turned off, so a
+ * widget already on a site looks exactly as it did. Like the wall's settings it travels
+ * in the snippet (data-shadow="off"), so one widget can be flat on one page and shadowed
+ * on another; public/widget-*.js read it. The Text layout has no shadow, and a video
+ * widget is drawn by its own bundle.
+ */
+const hasShadowOption = (layout: string) => layout !== "text" && layout !== "video";
+
+// Outside CreateWidgetModal so it keeps its identity (see WallLayoutControls).
+const ShadowControl = ({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) => (
+  <div
+    className="flex w-fit items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-1.5"
+    title='Off gives a flat look. It adds data-shadow="off" to the code, so the same widget can differ per page.'
+  >
+    <Label htmlFor="widgetBackgroundShadow" className="text-sm font-medium text-gray-700">Background shadow</Label>
+    <Switch id="widgetBackgroundShadow" checked={value} onCheckedChange={onChange} />
+    <span className="w-6 text-xs text-gray-500">{value ? "On" : "Off"}</span>
+  </div>
+);
+
 /** The Summary layout's settings. Like the wall's, they travel in the snippet. */
 export interface SummarySettings {
   size: "small" | "medium" | "large";
@@ -543,6 +564,8 @@ const CreateWidgetModal = ({
   const [videoForm, setVideoForm] = useState<VideoFormValues>(emptyVideoForm);
   const [wallSettings, setWallSettings] = useState<WallSettings>(DEFAULT_WALL_SETTINGS);
   const [serviceFilter, setServiceFilter] = useState<ServiceFilterSettings>(DEFAULT_SERVICE_FILTER);
+  // The background shadow is on unless the snippet says data-shadow="off".
+  const [backgroundShadow, setBackgroundShadow] = useState(true);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [summarySettings, setSummarySettings] = useState<SummarySettings>(DEFAULT_SUMMARY_SETTINGS);
   const [logoSize, setLogoSize] = useState<SummarySettings["size"]>("medium");
@@ -606,6 +629,7 @@ const CreateWidgetModal = ({
       }
       setWallSettings(DEFAULT_WALL_SETTINGS);
       setServiceFilter(DEFAULT_SERVICE_FILTER);
+      setBackgroundShadow(true);
       setPreviewDevice("desktop");
       setSummarySettings(DEFAULT_SUMMARY_SETTINGS);
       setLogoSize("medium");
@@ -820,6 +844,8 @@ const CreateWidgetModal = ({
     ?? (businessUrls.find((url) => url._id === formData.businessUrlId)?.source === 'facebook' ? 'facebook' : 'google');
 
   const generateEmbedCode = (layout: string) => {
+    // Only written when it is off: a snippet without it keeps the shadow, as every one always has.
+    const shadowOff = !backgroundShadow && hasShadowOption(layout);
     // One line of text for WordPress and page builders: a span (it sits inside a
     // heading or a sentence) that already reads correctly, and a script that keeps
     // its numbers current. See public/widget-text.js.
@@ -827,14 +853,14 @@ const CreateWidgetModal = ({
     // the script fills it in. See public/widget-summary.js.
     if (layout === 'summary') {
       const caption = summarySettings.caption.trim();
-      return `<div id="reviewhub-summary-${widgetId}" class="reviewhub-summary" data-reviewhub-summary="${widgetId}" data-size="${summarySettings.size}"${caption ? ` data-caption="${escapeHtml(caption)}"` : ''}></div>
+      return `<div id="reviewhub-summary-${widgetId}" class="reviewhub-summary" data-reviewhub-summary="${widgetId}" data-size="${summarySettings.size}"${caption ? ` data-caption="${escapeHtml(caption)}"` : ''}${shadowOff ? ' data-shadow="off"' : ''}></div>
 <script async src="${domain}/${widgetFileFor(layout)}?v=${WIDGET_VERSION}"></script>`;
     }
 
     // The platform's wordmark over "Reviews" and its stars; opens the reviews sidebar.
     // See public/widget-logo.js.
     if (layout === 'logo') {
-      return `<div id="reviewhub-logo-${widgetId}" class="reviewhub-logo" data-reviewhub-logo="${widgetId}" data-size="${logoSize}"></div>
+      return `<div id="reviewhub-logo-${widgetId}" class="reviewhub-logo" data-reviewhub-logo="${widgetId}" data-size="${logoSize}"${shadowOff ? ' data-shadow="off"' : ''}></div>
 <script async src="${domain}/${widgetFileFor(layout)}?v=${WIDGET_VERSION}"></script>`;
     }
 
@@ -872,7 +898,7 @@ const CreateWidgetModal = ({
 <script async fetchpriority="high"
         src="${domain}/${widgetFileFor(layout)}?v=${WIDGET_VERSION}"
         ${widgetIdAttribute}="${widgetId}"
-        data-layout="${layout}"${layout === 'wall' ? wallEmbedAttributes(wallSettings) : ''}${isFilterableLayout(layout) ? serviceFilterEmbedAttributes(serviceFilter) : ''}
+        data-layout="${layout}"${layout === 'wall' ? wallEmbedAttributes(wallSettings) : ''}${isFilterableLayout(layout) ? serviceFilterEmbedAttributes(serviceFilter) : ''}${shadowOff ? '\n        data-shadow="off"' : ''}
         data-container-id="${containerId}">
 </script>`;
   };
@@ -1659,6 +1685,9 @@ const CreateWidgetModal = ({
                     />
                   </div>
                 )}
+                {hasShadowOption(selectedLayout) && (
+                  <ShadowControl value={backgroundShadow} onChange={setBackgroundShadow} />
+                )}
                 <PreviewFrame />
               </TabsContent>
 
@@ -1695,6 +1724,10 @@ const CreateWidgetModal = ({
                       onChange={setLogoSize}
                     />
                   </div>
+                )}
+
+                {hasShadowOption(selectedLayout) && (
+                  <ShadowControl value={backgroundShadow} onChange={setBackgroundShadow} />
                 )}
 
                 <div className="bg-white border border-gray-200 rounded-xl p-6">

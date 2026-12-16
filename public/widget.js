@@ -122,6 +122,9 @@
           margin: 16px 0;
           font-family: sans-serif;
         }
+        [data-rh-shadow="off"] .rh-skeleton-container {
+          box-shadow: none;
+        }
         .rh-skeleton-header {
           display: flex;
           align-items: center;
@@ -346,6 +349,10 @@
       }
 
       if (container) {
+        // data-shadow="off": flat from the first paint, so the placeholder has no shadow either.
+        if (/^(off|false|none|no|0)$/i.test(String(config.shadow == null ? '' : config.shadow).trim())) {
+          container.setAttribute('data-rh-shadow', 'off');
+        }
         this.injectSkeleton(container);
       }
 
@@ -601,6 +608,7 @@
         widgetId: widgetId,
         containerId: script.getAttribute('data-container-id') || null,
         themeColor: script.getAttribute('data-theme-color') || undefined,
+        shadow: script.getAttribute('data-shadow') || undefined,
         layout: layout,
 
         // Pass through all data attributes for specific widgets

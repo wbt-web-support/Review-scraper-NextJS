@@ -58,6 +58,8 @@
     ':where(.reviewhub-logo:empty){display:none}',
     ':where(.reviewhub-logo[role=button]){cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}',
     ':where(.reviewhub-logo[role=button]:hover){transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.08)}',
+    // data-shadow="off" on the box: flat, at rest and on hover.
+    ':where(.reviewhub-logo[data-rh-shadow=off]){box-shadow:none}',
     ':where(.reviewhub-logo[aria-busy=true]){opacity:.7}',
     ':where(.reviewhub-logo.rh-logo--small){font-size:12px}',
     ':where(.reviewhub-logo.rh-logo--large){font-size:21px}',
@@ -140,6 +142,7 @@
     var id = box.getAttribute('data-reviewhub-logo');
     if (!id) return;
     box.setAttribute('data-reviewhub-done', '1');
+    if (/^(off|false|none|no|0)$/i.test((box.getAttribute('data-shadow') || '').trim())) box.setAttribute('data-rh-shadow', 'off');
     if (box.classList && !box.classList.contains('reviewhub-logo')) box.classList.add('reviewhub-logo');
     var size = (box.getAttribute('data-size') || 'medium').toLowerCase();
     if (size === 'small' || size === 'large') box.classList.add('rh-logo--' + size);

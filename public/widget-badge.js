@@ -510,6 +510,15 @@
         .rh-fa-thumbs-up::before { content: "\\f164"; }
         .rh-fa-thumbs-down::before { content: "\\f165"; }
 
+        /* Flat look, for data-shadow="off" on the embed snippet. Takes away what sits on the
+           page: cards, boxes, avatars, buttons. The reviews popup is attached to <body>,
+           outside the widget, so it keeps its own shadow. The :not(#rh-flat) only outranks
+           the widget's own rules, :hover ones included. */
+        [data-rh-shadow="off"]:not(#rh-flat),
+        [data-rh-shadow="off"] :not(#rh-flat) {
+          box-shadow: none !important;
+        }
+
         /* Loading state */
         .reviewhub-badge-loading {
           display: flex;
@@ -1589,6 +1598,16 @@
       document.addEventListener('keydown', handleEscape);
     },
 
+    // data-shadow="off" on the embed snippet (or shadow: false in ReviewHub.create)
+    // takes the widget's background shadows away. Anything else leaves them as they were.
+    applyShadowSetting: function (container, value) {
+      if (/^(off|false|none|no|0)$/i.test(String(value == null ? '' : value).trim())) {
+        container.setAttribute('data-rh-shadow', 'off');
+      } else {
+        container.removeAttribute('data-rh-shadow');
+      }
+    },
+
     initWidget: async function (userConfig) {
       let container;
       const config = {
@@ -1635,6 +1654,7 @@
       }
 
       container.className = 'reviewhub-badge-widget-container';
+      this.applyShadowSetting(container, config.shadow);
       container.setAttribute('data-rh-widget-id', config.widgetId);
       container.innerHTML = `
         <div class="reviewhub-badge-loading">
@@ -1716,6 +1736,7 @@
           widgetId: widgetId,
           containerId: script.getAttribute('data-container-id') || null,
           themeColor: script.getAttribute('data-theme-color') || undefined,
+        shadow: script.getAttribute('data-shadow') || undefined,
           layout: script.getAttribute('data-layout') || 'badge',
           nocache: script.getAttribute('data-nocache') === 'true',
           t: script.getAttribute('data-t') || undefined,
